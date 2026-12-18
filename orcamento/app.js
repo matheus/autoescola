@@ -97,11 +97,11 @@ function render(){
       }
     }
   } else result()
-  main.insertAdjacentHTML('beforeend',`<nav>${step?'<button id="back">← Voltar</button>':''}
-    ${step===3?'<button id="restart">Recomeçar</button>':`<button class="primary" ${step<2 && !(step?done:selected).size?'disabled':''}>${step===2?'Ver orçamento':'Continuar'} →</button>`}</nav>`)
-  if(step) main.querySelector('#back').onclick=()=>{step--; render()}
-  if(step<3) main.querySelector('.primary').onclick=()=>{step++; render()}
-  else main.querySelector('#restart').onclick=()=>location.reload()
+  if(step<3){
+    const disabled=step<2 && !(step?done:selected).size
+    main.insertAdjacentHTML('beforeend',`<nav><button class="primary" ${disabled?'disabled':''}>${step===2?'Ver orçamento':'Continuar'} →</button></nav>`)
+    main.querySelector('.primary').onclick=()=>{step++; render()}
+  }
   main.querySelector('h1').focus({preventScroll:true})
   window.scrollTo(0,0)
 }
