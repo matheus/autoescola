@@ -101,6 +101,9 @@ function render(){
     const disabled=step<2 && !(step?done:selected).size
     main.insertAdjacentHTML('beforeend',`<nav><button class="primary" ${disabled?'disabled':''}>${step===2?'Ver orçamento':'Continuar'} →</button></nav>`)
     main.querySelector('.primary').onclick=()=>{step++; render()}
+  } else {
+    main.insertAdjacentHTML('beforeend','<nav><button id="restart">Fazer outro orçamento</button></nav>')
+    main.querySelector('#restart').onclick=()=>location.reload()
   }
   main.querySelector('h1').focus({preventScroll:true})
   window.scrollTo(0,0)

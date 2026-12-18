@@ -23,6 +23,7 @@ button,a,select{font:inherit;font-weight:600;cursor:pointer;color:var(--blue);ba
 button,a{border:none;border-radius:12px;padding:15px 10px}
 nav{margin-top:28px}
 .primary{flex:1}
+#restart{flex:1;border:1px solid var(--blue)}
 button:disabled{background:#dce6ee;color:#53697d;cursor:default}
 button:enabled:hover,a:hover{filter:brightness(.93)}
 .row{padding:9px 0;border-bottom:1px solid #edf1f5;font-size:15px}
