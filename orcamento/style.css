@@ -96,3 +96,22 @@ a{background:#08754d;box-shadow:0 6px 16px #08754d24}
   #summary h2,article b{animation:reveal .25s ease-out}
   @media(hover:hover){label:hover,button:enabled:hover,a:hover{transform:translateY(-2px)}}
 }
+
+aside{margin-top:20px;padding:16px;border-radius:14px;background:#e2f7f0;color:#075d48;overflow-wrap:anywhere}
+aside b{white-space:normal}
+.next-step{background:#eaf6ff;color:#123853}
+.next-step div{font-weight:600}
+.next-step a{background:var(--blue);box-shadow:none;margin-top:12px;padding:12px}
+.next-step h2{margin:6px 0 0;line-height:1.35}
+.downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));column-gap:10px}
+.next-step ol{padding-left:22px}
+.next-step li{margin:8px 0;padding-left:4px}
+.next-step li::marker{color:var(--blue);font-weight:700}
+aside div{margin-top:4px;font-size:15px}
+.schedule h2:before{flex:none;background:var(--blue)}
+.periods{display:flex;gap:8px;margin:8px 0 18px}
+.periods label{flex:1;justify-content:center;padding:12px 2px;gap:6px}
+.periods input{margin:0}
+label.details{display:block;padding:0;border:none;background:white;box-shadow:none;cursor:text;font-size:14px;transform:none}
+textarea{display:block;margin-top:8px;width:100%;font:400 16px/1.4 "Segoe UI",sans-serif;padding:12px;border:1px solid #bbccde;border-radius:12px;color:inherit;resize:vertical}
+@media(max-width:430px){.periods label{flex-direction:column;font-size:14px}}

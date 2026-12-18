@@ -1,6 +1,6 @@
 const main = document.querySelector('main')
 const money = cents => (cents / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})
-const price = 12000
+const price = 10000
 // Parcelas em centavos para R$ 1.000 na simulação RecargaPay.
 const credit = [103080, 53075, 35570, 27170, 21760]
 const vehicles = {Carro:'B', Moto:'A'}
@@ -18,13 +18,38 @@ const counts = {Carro:2, Moto:2}
 const categories = () => Object.keys(vehicles).filter(v=>selected.has(v))
 function stages(){
   return [
-    ['Curso teórico',0], ['Coleta biométrica',0],
+    ['Curso teórico',0],
     ['Exame psicotécnico',9000], ['Exame médico',9000],
     ['Exame toxicológico',13000], ['Exame teórico',5283],
     ...categories().map(v=>['Exame prático de '+v.toLowerCase(),5283])
   ]
 }
 const none = 'Não comecei nada'
+const periods = ['Manhã','Tarde','Noite']
+const preferred = new Set()
+let availability = ''
+function readyForPractice(){
+  return stages().every(([name])=>name.startsWith('Exame prático') ? !done.has(name) : done.has(name))
+}
+function scheduling(){
+  main.querySelector('h1').insertAdjacentHTML('beforebegin',`
+    <aside>🎉 <b>Parabéns pela aprovação no exame teórico!</b>
+      <div>Agora falta pouco para conquistar sua CNH!</div>
+    </aside>`)
+  main.insertAdjacentHTML('beforeend',`
+    <section class="schedule">
+      <h2>Quais horários funcionam melhor para você?</h2>
+      <small>Escolha um ou mais períodos. A equipe vai confirmar a disponibilidade pelo WhatsApp.</small>
+      <div class="periods">${periods.map(period=>`<label><input type="checkbox" value="${period}" ${preferred.has(period)?'checked':''}>${period}</label>`).join('')}</div>
+      <label class="details">Dias e horários específicos (opcional)
+        <textarea rows="2" maxlength="180" placeholder="Ex. Segundas e quartas depois das 18h"></textarea>
+      </label>
+    </section>`)
+  const field=main.querySelector('textarea')
+  field.value=availability
+  field.oninput=()=>availability=field.value
+  main.querySelector('.schedule').hidden=!calculate().base
+}
 function choices(items, set){
   main.insertAdjacentHTML('beforeend',items.map(key=>`
     <label>${step?key:''}<input type="checkbox" value="${key}" ${set.has(key)?'checked':''}>
@@ -53,14 +78,24 @@ function render(){
     group.append(...main.querySelectorAll('label'))
     main.append(group)
   } else if(step===1){
-    const keys=stages().map(([name])=>name).concat(none)
+    const keys=[none,...stages().map(([name])=>name)]
     for(const key of done) if(!keys.includes(key)) done.delete(key)
     choices(keys,done)
   } else if(step===2){
     for(const v of categories()){
       main.insertAdjacentHTML('beforeend',`<label>Aulas de ${v.toLowerCase()}<select name="${v}">${Array.from({length:11},(_,i)=>`<option ${counts[v]===i?'selected':''}>${i}</option>`).join('')}</select></label>`)
     }
-    main.onchange=({target})=>counts[target.name]=Number(target.value)
+    if(readyForPractice()) scheduling()
+    main.onchange=({target})=>{
+      if(target.type==='checkbox'){
+        if(target.checked) preferred.add(target.value)
+        else preferred.delete(target.value)
+      } else if(target.matches('select')){
+        counts[target.name]=Number(target.value)
+        const schedule=main.querySelector('.schedule')
+        if(schedule) schedule.hidden=!calculate().base
+      }
+    }
   } else result()
   main.insertAdjacentHTML('beforeend',`<nav>${step?'<button id="back">← Voltar</button>':''}
     ${step===3?'<button id="restart">Recomeçar</button>':`<button class="primary" ${step<2 && !(step?done:selected).size?'disabled':''}>${step===2?'Ver orçamento':'Continuar'} →</button>`}</nav>`)
@@ -81,6 +116,39 @@ function calculate(){
   return {outside, lessons, external:sum(outside), base,
     payments:credit.map(amount=>Math.round(base*amount/100000))}
 }
+function nextStep(){
+  if(done.has(none)){
+    return `<aside class="next-step">
+      <strong>Sua primeira etapa</strong>
+      <h2>Baixe o app CNH do Brasil e faça seu cadastro para o curso teórico</h2>
+      <div class="downloads">
+        <a href="https://apps.apple.com/br/app/carteira-digital-de-tr%C3%A2nsito/id1275057217" target="_blank" rel="noopener noreferrer">Baixar para iPhone ↗</a>
+        <a href="https://play.google.com/store/apps/details?id=br.gov.serpro.cnhe&amp;hl=pt_BR" target="_blank" rel="noopener noreferrer">Baixar para Android ↗</a>
+      </div>
+      <ol>
+        <li>Abra o app e entre com sua conta <b>gov.br</b>.</li>
+        <li>Toque em <b>Condutor</b>.</li>
+        <li>Selecione <b>Primeira Habilitação</b>.</li>
+        <li>Preencha o formulário de cadastro.</li>
+      </ol>
+      <div>Ao concluir o cadastro, o app vai direcionar você para o curso teórico.</div>
+    </aside>`
+  }
+  if(!done.has('Curso teórico') || done.has('Exame teórico') ||
+     [...done].some(name=>name.startsWith('Exame prático'))) return ''
+  let action, url
+  if(done.size===1){
+    action='Agende os exames psicotécnico e médico.'
+    url='https://www.detran.sp.gov.br/detransp/pb/servico/habilitacao/_iniciar_processo_primeira_habilitacao?id=carta_de_servico_iniciar_processo_primeira_habilitacao'
+  } else if(done.has('Exame psicotécnico') && done.has('Exame médico')){
+    action='Agende o exame teórico.'
+    url='https://www.detran.sp.gov.br/detransp/pb/servico/habilitacao/agendar_ou_cancelar_exame_teorico?id=carta_de_servico_agendar_ou_cancelar_exame_teorico'
+  } else return ''
+  return `<aside class="next-step"><strong>Sua próxima etapa</strong>
+    <div>${action}</div>
+    <a href="${url}" target="_blank" rel="noopener noreferrer">Agendar no Detran-SP ↗</a>
+  </aside>`
+}
 function result(){
   const {outside,lessons,external,base,payments}=calculate()
   const message=['Olá, Autoescola Aline! Fiz esta simulação para '+categories().join(' e ')+'.']
@@ -97,6 +165,14 @@ function result(){
   }
   section('Fora da autoescola',outside,external)
   section('Na autoescola',lessons,base)
+  if(base && readyForPractice()){
+    const times=[...preferred,availability.trim()].filter(Boolean).join(' · ')
+    if(times){
+      message.push('', 'Horários de preferência — '+times)
+      main.insertAdjacentHTML('beforeend','<aside>Horários de preferência<div></div></aside>')
+      main.querySelector('aside div').textContent=times
+    }
+  }
   main.querySelector('p').insertAdjacentHTML('afterend','<article></article>')
   if(base){
     main.insertAdjacentHTML('beforeend',`<div class="payment">
@@ -106,14 +182,14 @@ function result(){
       ${payments.map((amount,i)=>`<label><em>${i+1}x</em><span>${money(amount)}<small>Total das aulas · ${money(amount*(i+1))}</small></span><input type="radio" name="pay" value="${i+1}"></label>`).join('')}
       </div>`)
   }
-  main.insertAdjacentHTML('beforeend','<div id="summary" aria-live="polite"></div><a target="_blank" rel="noopener">Chamar no WhatsApp</a>')
+  main.insertAdjacentHTML('beforeend',`<div id="summary" aria-live="polite"></div>${nextStep()}<a id="whatsapp" target="_blank" rel="noopener">Chamar no WhatsApp</a>`)
   function update(n){
     const paid=n?payments[n-1]*n:base
     const total='Total estimado'
     const method=!base?'Sem aulas a pagar':n?`Crédito · ${n}x de ${money(payments[n-1])} (acréscimo de ${money(paid-base)})`:'Dinheiro ou Pix'
     main.querySelector('article').innerHTML=`${total}<b>${money(external+paid)}</b><small>${method}</small>`
     main.querySelector('#summary').innerHTML=base?`<h2>${total} · ${money(external+paid)}</h2><small>${money(external)} fora da autoescola + ${money(paid)} em aulas</small><small>${method}</small>`:''
-    main.querySelector('a').href='https://wa.me/5516999637970?text='+encodeURIComponent([...message,'',method,total+' — '+money(external+paid)].join('\n'))
+    main.querySelector('#whatsapp').href='https://wa.me/5516999637970?text='+encodeURIComponent([...message,'',method,total+' — '+money(external+paid)].join('\n'))
   }
   main.onchange=({target})=>update(Number(target.value))
   update(0)
